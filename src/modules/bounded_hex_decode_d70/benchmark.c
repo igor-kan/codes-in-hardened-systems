@@ -1,0 +1,27 @@
+#include "interface.h"
+#include <stdio.h>
+#include <time.h>
+
+int main(void) {
+    struct timespec t0, t1;
+    char bhex[64];
+    uint8_t bout[64];
+    size_t bol = 0U;
+    const char* bd = "0123456789abcdef";
+    for (size_t i = 0U; i < 32U; ++i) {
+        uint8_t v = (uint8_t)(i * 9U + 3U);
+        bhex[i * 2U] = bd[(v >> 4) & 0xFU];
+        bhex[i * 2U + 1U] = bd[v & 0xFU];
+    }
+    timespec_get(&t0, TIME_UTC);
+    volatile int64_t sink = 0;
+    for (int iter = 0; iter < 500; ++iter) {
+        bol = 0U;
+        sink += (int64_t)bounded_hex_decode_d70_decode(bhex, 64U, bout, sizeof(bout), &bol);
+        sink += (int64_t)bol;
+    }
+    timespec_get(&t1, TIME_UTC);
+    double us = (double)(t1.tv_sec - t0.tv_sec) * 1e6 + (double)(t1.tv_nsec - t0.tv_nsec) * 1e-3;
+    printf("bounded_hex_decode_d70 us=%.1f sink=%lld\n", us, (long long)sink);
+    return 0;
+}
